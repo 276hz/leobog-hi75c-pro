@@ -8,7 +8,7 @@ Implemented:
 - USB Host discovery for application-mode ID `258A:010C`.
 - Android USB permission request and device connection.
 - Read-only BY Tech identity query using Feature Report ID `0x06`, command `0x82`, parameter `0x01`.
-- Reports the six-byte model identity returned by the keyboard.
+- Reports the six-byte model identity returned by the keyboard and recognises Hi75C Pro model ID `0xA3`.
 - Rust core identity/profile validation and protocol safety tests.
 - GitHub Actions cloud APK build.
 
