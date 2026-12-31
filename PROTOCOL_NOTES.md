@@ -10,7 +10,7 @@
   - Command: `0x82`
   - Parameter: `0x01`
   - Response data: six-byte model identity.
-- The six identity bytes, not VID/PID alone, distinguish models that share `258A:010C`. The exact Hi75C Pro identity value and matching key/LED layout still need to be collected from this owner's device.
+- The six identity bytes, not VID/PID alone, distinguish models that share `258A:010C`. This owner's keyboard returned `03 00 00 00 00 A3`; OpenRGB's SinoWealth model table identifies model byte `0xA3` as LEOBOG Hi75C Pro. The model is now positively identified. The matching layout/LED map and every write path still require separate verification.
 - Public OpenKey compatibility documentation lists **LEOBOG Hi75C Pro** as configurable over cable on the BY Tech/AULA F75 platform: key maps, macros and per-key RGB after the keyboard's layout is recognised; lighting effects need a layout-teaching step. This is useful evidence, but not a substitute for this device's own identity and read-back validation.
 
 ## Feature report framing (BYCOMBO4 family reference)
