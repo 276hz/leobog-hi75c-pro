@@ -173,10 +173,15 @@ class MainActivity : Activity() {
                 }
                 val command = reply[1].toInt() and 0xFF
                 if (command != 0x82) error("Unexpected response command 0x${command.toString(16)}.")
+                val modelId = reply[13].toInt() and 0xFF
+                if (modelId != 0xA3) {
+                    error("Unrecognised model ID 0x${modelId.toString(16).uppercase(Locale.ROOT)}. No configuration commands will be enabled.")
+                }
+                val modelName = "LEOBOG Hi75C Pro"
 
                 runOnUiThread {
-                    showStatus("USB connected. Device identity read successfully.")
-                    details.text = "USB ID: 258A:010C\nHID interface: ${vendorInterface.id}\nFeature report: 0x06 (520 bytes)\nModel identity: $identity\n\nThis identity is needed to select the exact Hi75C Pro layout before enabling configuration."
+                    showStatus("LEOBOG Hi75C Pro confirmed. USB connection is ready.")
+                    details.text = "Recognised model: $modelName\nModel ID: 0xA3\nIdentity: $identity\nUSB ID: 258A:010C\nHID interface: ${vendorInterface.id}\nFeature report: 0x06 (520 bytes)\n\nModel identification succeeded. Configuration pages are being implemented; no setting writes are enabled in this build."
                 }
             } catch (e: Exception) {
                 runOnUiThread {
