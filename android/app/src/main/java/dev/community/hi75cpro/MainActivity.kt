@@ -424,25 +424,27 @@ class MainActivity : Activity() {
                 if (!connection.claimInterface(iface, true)) error("Could not claim HID interface")
                 claimed = iface
                 val request = ByteArray(520)
+                // HID report byte 0 is the report ID. BY Tech's 7-byte command header starts at byte 1:
+                // command, parameter, package count, package index, payload length LE (2 bytes).
                 request[0] = 0x06
                 request[1] = command.toByte()
                 request[2] = 0
-                request[4] = 1
-                request[5] = 0
-                request[6] = (length and 0xff).toByte()
-                request[7] = ((length shr 8) and 0xff).toByte()
-                log("HID TX", "BY Tech read $label: cmd=0x${command.toString(16)} bytes=$length")
+                request[3] = 1
+                request[4] = 0
+                request[5] = (length and 0xff).toByte()
+                request[6] = ((length shr 8) and 0xff).toByte()
+                log("HID TX", "BY Tech read $label: report=0x06 cmd=0x${command.toString(16)} parameter=0 packages=1 index=0 bytes=$length")
                 val sent = connection.controlTransfer(0x21, 0x09, 0x0306, iface.id, request, request.size, 2000)
                 if (sent < 0) error("BY Tech read request failed: $sent")
                 Thread.sleep(40)
                 val response = ByteArray(520)
                 response[0] = 0x06
                 val got = connection.controlTransfer(0xA1, 0x01, 0x0306, iface.id, response, response.size, 2000)
-                if (got < 8 + length) error("Short BY Tech reply: $got bytes")
+                if (got < 7 + length) error("Short BY Tech reply: $got bytes")
                 if ((response[1].toInt() and 255) != command) error("BY Tech reply command mismatch")
-                val data = response.copyOfRange(8, 8 + length)
-                val marker = data.size >= 2 && (data[data.size - 2].toInt() and 255) == 0x5A &&
-                    (data[data.size - 1].toInt() and 255) == 0xA5
+                val data = response.copyOfRange(7, 7 + length)
+                val marker = command == 0x84 && data.size == 128 &&
+                    (data[126].toInt() and 255) == 0x5A && (data[127].toInt() and 255) == 0xA5
                 val summary = data.take(32).joinToString(" ") { "%02X".format(Locale.ROOT, it.toInt() and 255) }
                 log("HID RX", "BY Tech $label read: $got bytes; first bytes=$summary; marker=$marker")
                 runOnUiThread {
