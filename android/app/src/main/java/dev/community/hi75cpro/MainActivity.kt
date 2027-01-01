@@ -423,6 +423,14 @@ class MainActivity : Activity() {
                     ?: error("BY Tech HID interface 1 not found")
                 if (!connection.claimInterface(iface, true)) error("Could not claim HID interface")
                 claimed = iface
+                val endpointInfo = (0 until iface.endpointCount).map { n ->
+                    val ep = iface.getEndpoint(n)
+                    "ep=$"+"n addr=0x%02X dir=%s type=%d maxPacket=%d".format(
+                        Locale.ROOT, ep.address, if (ep.direction == UsbConstants.USB_DIR_IN) "IN" else "OUT",
+                        ep.type, ep.maxPacketSize
+                    )
+                }.joinToString("; ").ifBlank { "no endpoints" }
+                log("USB", "BY Tech interface id=$"+"{iface.id} class=$"+"{iface.interfaceClass} subclass=$"+"{iface.interfaceSubclass} protocol=$"+"{iface.interfaceProtocol} endpoints=$"+"{iface.endpointCount}: $"+"endpointInfo")
                 val request = ByteArray(520)
                 // HID report byte 0 is the report ID. BY Tech's 7-byte command header starts at byte 1:
                 // command, parameter, package count, package index, payload length LE (2 bytes).
