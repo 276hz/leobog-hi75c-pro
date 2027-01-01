@@ -398,8 +398,66 @@ class MainActivity : Activity() {
             textSize = 14f; setPadding(0, dp(18), 0, dp(18))
         })
         root.addView(button("SCAN / READ IDENTITY") { scanAndConnect() })
+        root.addView(button("READ BY TECH SETTINGS PAGE (SAFE READ)") { readByTechPage(0x84, 128, "settings") })
+        root.addView(button("READ BY TECH KEY MATRIX (SAFE READ)") { readByTechPage(0x83, 512, "key matrix") })
         root.addView(button("OPEN LOGS") { renderLogs() })
         show(root)
+    }
+
+    /**
+     * BY Tech command framing, read-only. The Hi75C Pro is on this protocol family, but its
+     * settings layout is not assumed. A read request is SET_FEATURE followed by GET_FEATURE.
+     */
+    private fun readByTechPage(command: Int, length: Int, label: String) {
+        Thread {
+            var connection: UsbDeviceConnection? = null
+            var claimed: UsbInterface? = null
+            try {
+                val device = usbManager.deviceList.values.firstOrNull {
+                    it.vendorId == 0x258A && it.productId == 0x010C
+                } ?: error("Hi75C Pro USB device not found")
+                if (!usbManager.hasPermission(device)) error("USB permission missing; scan from Home first")
+                connection = usbManager.openDevice(device) ?: error("Could not open USB device")
+                val iface = (0 until device.interfaceCount).map { device.getInterface(it) }
+                    .firstOrNull { it.id == 1 && it.interfaceClass == 3 }
+                    ?: error("BY Tech HID interface 1 not found")
+                if (!connection.claimInterface(iface, true)) error("Could not claim HID interface")
+                claimed = iface
+                val request = ByteArray(520)
+                request[0] = 0x06
+                request[1] = command.toByte()
+                request[2] = 0
+                request[4] = 1
+                request[5] = 0
+                request[6] = (length and 0xff).toByte()
+                request[7] = ((length shr 8) and 0xff).toByte()
+                log("HID TX", "BY Tech read $label: cmd=0x${command.toString(16)} bytes=$length")
+                val sent = connection.controlTransfer(0x21, 0x09, 0x0306, iface.id, request, request.size, 2000)
+                if (sent < 0) error("BY Tech read request failed: $sent")
+                Thread.sleep(40)
+                val response = ByteArray(520)
+                response[0] = 0x06
+                val got = connection.controlTransfer(0xA1, 0x01, 0x0306, iface.id, response, response.size, 2000)
+                if (got < 8 + length) error("Short BY Tech reply: $got bytes")
+                if ((response[1].toInt() and 255) != command) error("BY Tech reply command mismatch")
+                val data = response.copyOfRange(8, 8 + length)
+                val marker = data.size >= 2 && (data[data.size - 2].toInt() and 255) == 0x5A &&
+                    (data[data.size - 1].toInt() and 255) == 0xA5
+                val summary = data.take(32).joinToString(" ") { "%02X".format(Locale.ROOT, it.toInt() and 255) }
+                log("HID RX", "BY Tech $label read: $got bytes; first bytes=$summary; marker=$marker")
+                runOnUiThread {
+                    AlertDialog.Builder(this).setTitle("BY Tech $label")
+                        .setMessage("Read succeeded.\nLength: $length bytes\n5A A5 end marker: $marker\n\nFirst bytes:\n$summary\n\nThis is a read-only diagnostic; no device data was changed.")
+                        .setPositiveButton("OK", null).show()
+                }
+            } catch (e: Exception) {
+                log("ERROR", "BY Tech $label read failed: ${e.message}")
+                runOnUiThread { toast("$label read failed: ${e.message}") }
+            } finally {
+                try { claimed?.let { connection?.releaseInterface(it) } } catch (_: Exception) {}
+                connection?.close()
+            }
+        }.start()
     }
 
     private fun renderLogs() {
