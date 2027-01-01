@@ -130,12 +130,12 @@ class MainActivity : Activity() {
             else -> "Not available."
         }
         root.addView(TextView(this).apply {
-            text = text
+            this.text = text
             textSize = 16f
             setPadding(0, 24, 0, 18)
         })
         root.addView(TextView(this).apply {
-            text = "This section is part of the universal app shell. Controls will become active after the matching Hi75C Pro command, data format and read-back behaviour have been verified on hardware. No unverified writes are sent."
+            this.text = "This section is part of the universal app shell. Controls will become active after the matching Hi75C Pro command, data format and read-back behaviour have been verified on hardware. No unverified writes are sent."
             textSize = 13f
         })
         setContentView(ScrollView(this).apply { addView(root) })
