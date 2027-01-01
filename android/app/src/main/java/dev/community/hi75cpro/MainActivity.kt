@@ -322,7 +322,10 @@ class MainActivity : Activity() {
                     if (name.isNotEmpty() && !all.has(name)) {
                         all.put(name, JSONObject().put("keymap", JSONObject()).put("rgb", JSONObject())
                             .put("macros", JSONArray()).put("settings", JSONObject()))
-                        activeProfile = name; saveProfiles(); renderProfiles()
+                        activeProfile = name
+                        loadSelectedProfile(name)
+                        saveProfiles()
+                        renderProfiles()
                     }
                 }.setNegativeButton("CANCEL", null).show()
         })
