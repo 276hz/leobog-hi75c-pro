@@ -326,9 +326,51 @@ class MainActivity : Activity() {
                     }
                 }.setNegativeButton("CANCEL", null).show()
         })
+        root.addView(button("IMPORT PROFILE JSON") { importProfile() })
         root.addView(button("EXPORT PROFILE JSON") { exportProfile() })
         root.addView(button("SHARE DIAGNOSTIC LOG") { shareLogs() })
         show(root)
+    }
+
+    private fun importProfile() {
+        val input = EditText(this).apply {
+            hint = "Paste exported profile JSON here"
+            minLines = 5
+            gravity = android.view.Gravity.TOP
+        }
+        AlertDialog.Builder(this).setTitle("Import profile").setView(input)
+            .setPositiveButton("IMPORT") { _, _ ->
+                try {
+                    val wrapper = JSONObject(input.text.toString())
+                    val name = wrapper.optString("name", "Imported")
+                    val data = wrapper.optJSONObject("data") ?: error("Missing profile data")
+                    val all = profile.optJSONObject("profiles") ?: JSONObject().also { profile.put("profiles", it) }
+                    var target = name
+                    var suffix = 2
+                    while (all.has(target)) { target = "$name ($suffix)"; suffix++ }
+                    all.put(target, JSONObject()
+                        .put("keymap", data.optJSONObject("keymap") ?: JSONObject())
+                        .put("rgb", data.optJSONObject("rgb") ?: JSONObject())
+                        .put("macros", data.optJSONArray("macros") ?: JSONArray())
+                        .put("settings", data.optJSONObject("settings") ?: JSONObject()))
+                    activeProfile = target
+                    loadSelectedProfile(target)
+                    saveProfiles()
+                    toast("Imported $target")
+                    renderProfiles()
+                } catch (e: Exception) {
+                    toast("Invalid profile JSON: ${e.message ?: "parse error"}")
+                }
+            }.setNegativeButton("CANCEL", null).show()
+    }
+
+    private fun loadSelectedProfile(name: String) {
+        val all = profile.optJSONObject("profiles") ?: return
+        val selected = all.optJSONObject(name) ?: return
+        profile.put("keymap", selected.optJSONObject("keymap") ?: JSONObject())
+        profile.put("rgb", selected.optJSONObject("rgb") ?: JSONObject())
+        profile.put("macros", selected.optJSONArray("macros") ?: JSONArray())
+        profile.put("settings", selected.optJSONObject("settings") ?: JSONObject())
     }
 
     private fun exportProfile() {
